@@ -322,8 +322,9 @@
             "<noscript><link rel=\"stylesheet\" href=\"" + u + "\"></noscript>\n";
         }).join("") +
         "<style>\n" + css + "\n" + banner("Preview layout only — centres the demo; not part of " + pack.name) + "\n" +
-        "body { min-height: 100vh; display: grid; place-items: center; padding: 48px 20px; }\n" +
-        ".demo { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px 22px; width: min(100%, 760px); padding: 40px 28px; }\n" +
+        "body { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 48px 20px; }\n" +
+        ".demo { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px 22px; width: min(100%, 760px); min-width: 0; padding: 40px 28px; }\n" +
+        "@media (max-width: 520px) { body { padding: 24px 12px; } .demo { padding: 24px 14px; } }\n" +
         (c === "compare" ? ".spec { display: flex; flex-direction: column; gap: 16px; }\n.line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }\n.line--start { justify-content: flex-start; flex-wrap: wrap; }\n.demo > article { width: min(100%, 360px); }\n" : "") +
         "</style>\n</head>\n<body>\n" + sprite +
         "<main class=\"" + ["demo"].concat(dm.classes).join(" ") + "\">\n" + indented + "\n</main>\n" +

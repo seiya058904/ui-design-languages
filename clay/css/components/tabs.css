@@ -122,14 +122,14 @@
   padding: 8px 12px;
   border: 0;
   background: transparent;
-  color: var(--clay-color-text-subtle);
+  color: var(--clay-color-text-muted);
   font-size: 16px;
   font-weight: var(--clay-font-weight-medium);
   cursor: pointer;
   border-radius: var(--clay-radius-md);
   transition: color var(--clay-motion-duration) var(--clay-motion-easing);
 }
-.clay-tabs__item:hover { color: var(--clay-color-text-muted); }
+.clay-tabs__item:hover { color: var(--clay-color-text); }
 .clay-tabs__item:focus-visible { box-shadow: var(--clay-shadow-glow); }
 
 /* Static per-tab bar (fallback without JS) */

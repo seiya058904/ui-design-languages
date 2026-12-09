@@ -319,7 +319,7 @@ select.lilac-input {
 .lilac-tabs__item:hover { color: var(--lilac-color-text); }
 .lilac-tabs__item:focus-visible { box-shadow: var(--lilac-shadow-focus); }
 .lilac-tabs__item[aria-selected="true"],
-.lilac-tabs__item.is-active { color: var(--lilac-color-primary); font-weight: var(--lilac-font-weight-semibold); }
+.lilac-tabs__item.is-active { color: var(--lilac-color-on-wash); font-weight: var(--lilac-font-weight-semibold); }
 .lilac-tabs__item::after {
   content: "";
   position: absolute;
@@ -744,7 +744,7 @@ select.lilac-input {
 .lilac-bottom-nav__item .lilac-icon { width: 24px; height: 24px; }
 .lilac-bottom-nav__item:focus-visible { box-shadow: var(--lilac-shadow-focus); }
 .lilac-bottom-nav__item[aria-current="page"],
-.lilac-bottom-nav__item.is-active { color: var(--lilac-color-primary); font-weight: var(--lilac-font-weight-semibold); background: var(--lilac-color-primary-wash); }
+.lilac-bottom-nav__item.is-active { color: var(--lilac-color-on-wash); font-weight: var(--lilac-font-weight-semibold); background: var(--lilac-color-primary-wash); }
 
 .lilac-nav.has-indicator::before,
 .lilac-bottom-nav.has-indicator::before {

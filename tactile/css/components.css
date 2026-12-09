@@ -877,7 +877,7 @@ select.tactile-input {
   border-radius: 8px 8px 4px 4px;
   background: var(--tactile-color-surface);
   box-shadow: -2px -2px 4px var(--tactile-color-light), 2px 2px 5px var(--tactile-color-dark-soft);
-  transition: height var(--tactile-motion-duration-slow) var(--tactile-motion-easing);
+  transition: height var(--tactile-motion-duration-slide) var(--tactile-motion-easing);
 }
 .tactile-bars > span.is-now {
   background: var(--tactile-color-primary);

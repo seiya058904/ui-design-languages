@@ -284,6 +284,11 @@ function wallFlow() {
     $('[data-style="braun"]')?.click(); await sleep(200);
     $('[data-kind="patterns"]')?.click(); await sleep(200);
     $('[data-style="all"]')?.click(); await sleep(200);
+    $('[data-kind="all"]')?.click(); await sleep(80);
+    for (const s of ["clay", "obsidian", "all", "zine", "all"]) { $('[data-style="' + s + '"]')?.click(); await sleep(35); }
+    await sleep(700);
+    const stuck = cards.filter((c) => c.classList.contains("is-gone") || c.classList.contains("is-out")).length;
+    if (stuck) throw new Error(stuck + " wall card(s) stuck hidden after rapid filter switch");
     for (let i = 0; i < 2; i++) { $("[data-site-theme-toggle]")?.click(); await sleep(350); }
     $('[data-wtheme="dark"]')?.click(); await sleep(200);
     $('[data-wtheme="light"]')?.click(); await sleep(200);
@@ -421,6 +426,19 @@ const GUARD_JS = `(() => {
     if (el.closest("svg, [aria-hidden=true], [inert], [hidden]") || stage(el) || !shown(el)) continue;
     const r = el.getBoundingClientRect();
     if ((r.right > vw + 1 || r.left < -1) && !inScroller(el)) { const k = desc(el); if (!seen.has(k) && seen.size < 6) { seen.add(k); out.push("[edge-clip] " + k + " spans " + Math.round(r.left) + ".." + Math.round(r.right) + "px of a " + vw + "px viewport"); } }
+  }
+  // component preview stage must fit its wrapped content without clipping or horizontal overflow
+  const cpFrame = document.querySelector(".cp-frame.is-ready");
+  if (cpFrame && cpFrame.contentDocument) {
+    const fdoc = cpFrame.contentDocument, fst = fdoc.querySelector(".demo__stage");
+    if (fst) {
+      const sr = fst.getBoundingClientRect();
+      let maxBot = sr.top;
+      for (const ch of fst.children) maxBot = Math.max(maxBot, ch.getBoundingClientRect().bottom);
+      if (maxBot > sr.bottom + 2) out.push("[stage-clip] preview stage clips content by " + Math.round(maxBot - sr.bottom) + "px");
+      const fov = fdoc.documentElement.scrollWidth - fdoc.documentElement.clientWidth;
+      if (fov > 2) out.push("[stage-overflow] preview frame overflows horizontally by " + Math.round(fov) + "px");
+    }
   }
   return out;
 })()`;

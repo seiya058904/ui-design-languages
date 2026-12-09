@@ -11,13 +11,13 @@ Spec: `DESIGN.md` · Components: `components.html` / `README.md` · Tokens: `tok
 | Do | Don't |
 | --- | --- |
 | Use Archivo for display with tight negative tracking (`-0.025em`) | Use Inter/Roboto for headings or loose tracking |
-| Keep the canvas pale warm grey (`--atelier-color-bg`) and cards pure white | Put grey cards on a white page or use pure `#000` ink |
-| Use `--atelier-color-accent` for one primary action per section | Scatter blue fills on every secondary button |
+| Keep the canvas cool slate-grey (`--atelier-color-canvas`) and cards crisp white (`--atelier-color-surface`) | Put grey cards on a white page or use pure `#000` ink |
+| Use `--atelier-color-primary` for one primary action per section | Scatter blue fills on every secondary button |
 | Give primary actions the top-to-bottom sheen gradient and double-layer shadow | Make primary buttons flat solid rectangles |
 | Use `border-radius: 9999px` (pill) on buttons, tabs, badges, and segmented tracks | Mix sharp 4px buttons with pill chips on the same row |
-| Keep cards at `20px` radius with a hairline border and layered shadow | Use harsh dark drop shadows or 2px borders |
+| Keep cards at `--atelier-radius-md` (scaled from `--atelier-radius-base`) with a hairline border and layered shadow | Use harsh dark drop shadows or 2px borders |
 | Pair mono numbers/metrics with `font-variant-numeric: tabular-nums` | Let live counters jitter horizontally |
-| Keep dark mode ink-slate (`#0F1115`) with crisp specular top highlights | Invert light tokens directly into flat `#000` black |
+| Keep dark mode deep ink-slate (`#0D1219`) with crisp specular top highlights | Invert light tokens directly into flat `#000` black |
 | Never hard-code tints — derive them with `color-mix()` from role tokens | Hard-code rgba tints that break across dark mode or accent presets |
 
 ## 3. Copy

@@ -14,7 +14,7 @@ Spec: `DESIGN.md` · Components: `components.html` / `README.md` · Tokens: `tok
 | Draw focus indicators with high-contrast black/ink outline | Use lime-only focus rings (fails contrast) |
 | Use stepped print motion (`--zine-motion-easing-lift` `steps(2, jump-end)` on hover, `--zine-motion-easing-slam` `steps(1, jump-start)` on active) | Smoothly ease or blur pressable shadows |
 | Keep hard 0px-blur offset ink shadows and crisp 2px borders | Use soft blurred drop shadows or pill gradients |
-| Keep corners razor-sharp (`0px`) across panels, buttons, and inputs | Mix rounded 16px SaaS cards into zine spreads |
+| Keep corners crisp (`0–2px` via `--zine-radius-none` / `--zine-radius-sm`; pills only on toggles) across panels, buttons, and inputs | Mix rounded 16px SaaS cards into zine spreads |
 | Use halftone/hatched backgrounds only with solid taped label knockouts | Print raw body copy directly over dense hatching |
 | Keep hierarchy loud and graphic with stark scale contrast | Soften everything into timid pastel uniformity |
 

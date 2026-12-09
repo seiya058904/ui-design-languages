@@ -18,8 +18,8 @@
 <p align="center">
   <a href="https://seiya058904.github.io/ui-design-languages/"><img src="https://img.shields.io/badge/Live-Library-6366F1?style=flat-square&amp;labelColor=121622" alt="Live library" /></a>
   <img src="https://img.shields.io/badge/Style%20Packs-9%20Complete-14B8A6?style=flat-square&amp;labelColor=121622" alt="9 complete style packs" />
-  <img src="https://img.shields.io/badge/Component%20Wall-96%20Live-3B82F6?style=flat-square&amp;labelColor=121622" alt="96 live components on the wall" />
-  <img src="https://img.shields.io/badge/Demos-263-8B5CF6?style=flat-square&amp;labelColor=121622" alt="263 live demos" />
+  <img src="https://img.shields.io/badge/Component%20Wall-105%20Live-3B82F6?style=flat-square&amp;labelColor=121622" alt="105 live components on the wall" />
+  <img src="https://img.shields.io/badge/Demos-272-8B5CF6?style=flat-square&amp;labelColor=121622" alt="272 live demos" />
   <img src="https://img.shields.io/badge/Dependencies-Zero-F59E0B?style=flat-square&amp;labelColor=121622" alt="Zero dependencies" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-64748B?style=flat-square&amp;labelColor=121622" alt="MIT license" /></a>
 </p>
@@ -191,10 +191,10 @@ Each top-level folder is completely self-contained. Copy one folder into your pr
     </td>
     <td width="50%" valign="top">
       <a href="https://seiya058904.github.io/ui-design-languages/components.html">
-        <img src="docs/media/component-wall.jpg" width="100%" alt="Component Wall — 96 live components from all nine design languages with search, language, category, and light/dark filters" />
+        <img src="docs/media/component-wall.jpg" width="100%" alt="Component Wall — 105 live components from all nine design languages with search, language, category, and light/dark filters" />
       </a>
       <h3>🧩 The Component Wall</h3>
-      <p><sub>96 LIVE COMPONENTS · SEARCH · SINGLE-FILE EXPORT · AI PROMPT GENERATOR</sub></p>
+      <p><sub>105 LIVE COMPONENTS · SEARCH · SINGLE-FILE EXPORT · AI PROMPT GENERATOR</sub></p>
       <p>Browse every component across all nine languages on one wall, search it, filter to gather a single system onto its native canvas, and open any card for its exact minimal HTML, CSS, JS, runnable file, and AI prompt.</p>
       <p>
         <a href="https://seiya058904.github.io/ui-design-languages/components.html"><strong>Open Component Wall →</strong></a>
@@ -283,7 +283,7 @@ node scripts/check.mjs [pack]           # full pre-commit gate: tokens, links & 
 
 ```text
 index.html                 Library homepage: the shelf, previews and comparison (grey and dark themes)
-components.html            Component Wall: all 9 languages, 96 live components, search + source drawer
+components.html            Component Wall: all 9 languages, 105 live components, search + source drawer
 packs.json                 Machine-readable registry of packs, tokens, fonts, variants & wall picks
 site/                      Website chrome only (wall.js, source.js, smooth-scroll.js — never part of a pack)
 <pack>/

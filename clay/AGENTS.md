@@ -9,7 +9,7 @@ Spec: `DESIGN.md` · Components: `components.html` / `docs/components.md` · Tok
 
 | Do | Don't |
 | --- | --- |
-| Keep the canvas warm stone/cream (`--clay-color-bg`) and surfaces soft matte clay | Use stark white `#FFF` canvas or flat hairline wireframes |
+| Keep the canvas warm stone/cream (`--clay-color-canvas` / `--clay-color-board`) and surfaces soft matte clay | Use stark white `#FFF` canvas or flat hairline wireframes |
 | Build depth with the 5-layer clay shadow tokens (`--clay-shadow-raised`, `--clay-shadow-pressed`) | Substitute a single flat CSS drop shadow |
 | Use dark ink on pastel mint, yellow, and coral surfaces in **both** light and dark themes | Put white text on mint, yellow, or coral fills |
 | Keep corners generous (`16px`–`24px` cards, full pills on buttons/chips) | Use sharp 2–4px corners |

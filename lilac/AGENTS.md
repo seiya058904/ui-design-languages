@@ -11,7 +11,7 @@ Spec: `DESIGN.md` · Components: `components.html` / `README.md` · Tokens: `tok
 | --- | --- |
 | Pair light/regular serif display headings with clean sans body copy | Use bold (`700`) serif headings |
 | Keep the light surface warm ivory (`#FCFAF6`, `--lilac-color-surface`) with soft hairline borders | Use stark cold white or heavy dark borders |
-| Use subtle lilac wash (`--lilac-color-accent-soft`) for selected tabs and active nav items | Flood selected tabs with solid opaque purple fills |
+| Use subtle lilac wash (`--lilac-color-primary-wash`) for selected tabs and active nav items | Flood selected tabs with solid opaque purple fills |
 | Reserve solid accent fill strictly for the primary CTA button | Repeat solid accent buttons across every card |
 | Never hard-code ivory/white surfaces — always use `--lilac-color-*` tokens so dark mode survives | Hard-code `#FCFAF6` or `#FFFFFF` in component CSS |
 | Keep shadows whisper-soft and tinted, never muddy black | Use heavy high-contrast dark drop shadows |

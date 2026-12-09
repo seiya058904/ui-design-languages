@@ -10,7 +10,7 @@ Spec: `DESIGN.md` · Components: `components.html` / `README.md` · Tokens: `tok
 
 | Do | Don't |
 | --- | --- |
-| Keep Obsidian strictly dark-only (`--obsidian-color-bg`) | Add a light theme or bright white cards |
+| Keep Obsidian strictly dark-only (`--obsidian-color-canvas`) | Add a light theme or bright white cards |
 | Use dark ink (`--obsidian-color-primary-ink`) on luminous accent fills | Put white text on bright neon/luminous accent buttons |
 | Build glass panels with the 3-layer token stack (`sheen`, `refraction`, `glass`) + hairline rim | Use flat opaque grey boxes or heavy solid white borders |
 | Keep pointer-tracking rim light driven by JS rAF-damped `--obsidian-mx`/`--obsidian-my` (`obsidian.js`) | Assume `--obsidian-mx`/`--obsidian-my` are `@property`-transitioned in CSS |

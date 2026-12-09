@@ -21,7 +21,7 @@ Sources: **Product UI Style Guide — Master · Flagship Edition** (primary, the
 | --- | --- | --- |
 | Paper | Cream paper, ink line drawing; NEO-SKEUO adds a dashed frame with checker squares and dimension marks (4, 8, 16, 32) | Paper `#F6F1E6`, ink `#2B2A27`; faint grain from an inline SVG noise; `.sketch-frame` and `.sketch-dim` |
 | Lines | Uneven rounded outlines; double / offset outlines on raised surfaces | Asymmetric `border-radius` for the hand-drawn wobble; offset outline via a two-layer `box-shadow` |
-| Hatching | Diagonal hatching on primary / pressed buttons, active tags, "on" switches, pressed surfaces, progress fill | `repeating-linear-gradient(-45deg …)` token `--sketch-hatch` |
+| Hatching | Diagonal hatching on primary / pressed buttons, active tags, "on" switches, pressed surfaces, progress fill | `repeating-linear-gradient(-45deg …)` token `--sketch-hatch-default` |
 | Type | Hand-printed capitals for the title and section titles ("01 OVERVIEW", "02 DESIGN TOKENS"), neat hand-printed small text; monospace token code block | Itim for display and section titles (upright and narrow like the printed headings; Kalam was too slanted), Patrick Hand for UI text, system monospace for code |
 | Color | Six ramps (Brand blue, Neutral, Success green, Warning yellow, Danger red, Info purple) as pastel watercolor dots, steps 50–900 | Base tints: blue `#A9C7EC`, green `#B4DBAF`, yellow `#F2DC8A`, red `#F0AEAB`, purple `#CBB7EA`; ramps built with `color-mix()` |
 | Type scale | H1 32/40 SemiBold, H2 24/32, H3 20/28, H4 16/24, Body L 14/22, Body M 12/20, Caption 12/16, Overline 10/14 uppercase | Used as printed (adapted to the hand fonts' metrics) |
@@ -44,13 +44,13 @@ Sources: **Product UI Style Guide — Master · Flagship Edition** (primary, the
 | Paper / panel / well | `--sketch-color-paper` / `-panel` / `-well` | `#F6F1E6` / `#FBF8F1` / `#EFE8DA` |
 | Ink / soft ink / faint | `--sketch-color-ink` / `-ink-soft` / `-ink-faint` | `#2B2A27` / `#5E5A52` / `#A39D90` |
 | Brand / success / warning / danger / info | `--sketch-color-brand` … `-info` | `#A9C7EC` / `#B4DBAF` / `#F2DC8A` / `#F0AEAB` / `#CBB7EA` |
-| Hatch | `--sketch-hatch` | ink 32%, 1.2px lines every 6px at −45° |
+| Hatch | `--sketch-hatch-default` | ink 32%, 1.2px lines every 6px at −45° |
 
 **Typography** — Itim (single weight): display 44, h1 32/40, h2 24/32, h3 20/28. Patrick Hand: body 16/22, small 14/20, caption 13/16, overline 12 caps.
 **Spacing** — 8pt grid (`--sketch-space-1…8` = 4…64).
 **Shape** — wobbly radii `--sketch-radius-sm/md/lg` (asymmetric), pills for chips and toggles.
 **Depth** — offset outline `--sketch-shadow-1/2/3` (2 / 4 / 6px); pressed = no offset + hatching.
-**Lines** — `--sketch-line` 1.6px, `--sketch-line-bold` 2.2px; dashed for ghost, disabled and skeleton.
+**Lines** — `--sketch-line-regular` 1.6px, `--sketch-line-bold` 2.2px; dashed for ghost, disabled and skeleton.
 **Motion** — A doodle that moves, never one that shakes. Hover nudges −1px/−1px so the drawn shadow grows; once it has lifted, a button *line-boils* — only its second pencil line is redrawn, three frames held ~160ms each (`duration-boil`, `steps(1)`), so the label never jitters (chips, which have no drawn shadow, wobble a quarter of a degree). Press pushes the piece into its shadow in 60ms and leaves a faint pencil-pressure dent (`--sketch-color-imprint`); release snaps back with a cartoon overshoot (`easing-release`). Ticks are *drawn* — wiped in left to right like one pen stroke (`duration-draw` / `easing-draw`), overshooting their box — and erased fast. Dragging a slider re-scribbles its hatched fill in three frames. Link underlines and flow arrows draw themselves in; accordions open smoothly on the spring curve. Watercolor washes carry a wetter middle (`--sketch-hatch-bloom`) and pigment pooled along the edge. Indicators glide 360ms on `cubic-bezier(.32,.72,0,1)`. Page load: `.sketch-enter` draws children in over four frames (`steps(4)`, 90ms stagger), once.
 
 ## 4. Components

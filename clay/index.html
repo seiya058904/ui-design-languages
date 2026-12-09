@@ -37,7 +37,7 @@
         "tabs1   tabs2"
         "alerts  cards"; }
     .a-colors { grid-area: colors; } .a-type { grid-area: type; } .a-spacing { grid-area: spacing; }
-    .a-radel { grid-area: radel; display: grid; grid-template-columns: auto 1fr; gap: 36px; }
+    .a-radel { grid-area: radel; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 36px; }
     .a-buttons { grid-area: buttons; } .a-inputs { grid-area: inputs; } .a-chips { grid-area: chips; }
     .a-tabs1 { grid-area: tabs1; } .a-tabs2 { grid-area: tabs2; } .a-alerts { grid-area: alerts; } .a-cards { grid-area: cards; }
 
@@ -95,7 +95,7 @@
     }
     @media (max-width: 480px) {
       .sheet { padding: 40px 22px 44px; }
-      .a-radel { grid-template-columns: 1fr; }
+      .a-radel { grid-template-columns: minmax(0, 1fr); }
       .states { grid-template-columns: 1fr; }
       .states > small:nth-child(n) { display: none; }
       .swatches { gap: 24px 32px; }

@@ -69,8 +69,8 @@
   }
 
   var CSS =
-    ":host{display:block;font:500 12px/1.4 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;color:inherit;text-transform:none;letter-spacing:0}" +
-    ":host([data-code-view=toggle]){display:inline-block;vertical-align:middle;margin-left:10px;line-height:0}" +
+    ":host{display:block;width:100%;min-width:0;max-width:100%;contain:inline-size;font:500 12px/1.4 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;color:inherit;text-transform:none;letter-spacing:0}" +
+    ":host([data-code-view=toggle]){display:inline-block;width:auto;contain:none;vertical-align:middle;margin-left:10px;line-height:0}" +
     "button{font:inherit;cursor:pointer}" +
     ".toggle{display:inline-grid;place-items:center;width:28px;height:22px;padding:0;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;opacity:.45;font:600 11px/1 ui-monospace,Consolas,monospace;transition:opacity .2s,transform .15s}" +
     ".toggle.near,.toggle:focus-visible{opacity:.85}.toggle:hover,.toggle[aria-expanded=true]{opacity:1}" +

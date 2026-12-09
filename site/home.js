@@ -197,6 +197,7 @@ window.UISite = window.UISite || {};
   if (title) {
     refit();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", refit);
     window.addEventListener("resize", function () { requestAnimationFrame(refit); }, { passive: true });
   }
 

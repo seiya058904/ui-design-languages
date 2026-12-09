@@ -337,7 +337,7 @@ html[data-theme="dark"] .stage-spot i, [data-pack-stage="obsidian"] .stage-spot 
 .tag { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: calc(100% - 92px); padding: 0 12px 0 10px; font: 500 12.5px/1 var(--text); letter-spacing: 0; text-transform: none; }
 .tag i { width: 7px; height: 7px; flex: none; border-radius: 50%; }
 .tag b { font-size: 13.5px; }
-.tag span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #B9B8B2; }
+.tag span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; color: #B9B8B2; }
 .tray__code { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: none; min-width: 30px; padding: 0 10px; font: 500 12px/1 var(--mono); opacity: .82; }
 .tray__code svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tray__item:hover .tray__code, .tray__item:focus-within .tray__code { opacity: 1; }

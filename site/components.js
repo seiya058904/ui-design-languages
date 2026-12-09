@@ -282,7 +282,8 @@
       c.shown = vis;
       c.was = c.vis === true;
       if (vis) n++;
-      if (c.vis === vis) continue; // only touch the cards whose state changes
+      var stuck = vis && c.el && (c.el.classList.contains("is-gone") || c.el.classList.contains("is-out"));
+      if (c.vis === vis && !stuck) continue; // only touch cards whose state changes (or still hidden from an aborted drip)
       var first = c.vis === undefined;
       c.vis = vis;
       if (!c.el) continue; // detached cards apply their visibility when lazily mounted in ensureEl()

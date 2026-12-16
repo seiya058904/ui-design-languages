@@ -1,7 +1,5 @@
 <p align="center">
-  <a href="https://seiya058904.github.io/ui-design-languages/">
-    <img src="docs/media/readme-cover.jpg" width="100%" alt="UI Design Languages — nine design languages as book spines on a grey shelf, each spine set in its own typeface and material: Clay, Lilac, Atelier, Tactile, Sketch, Braun, Obsidian, Zine and Terrarium" />
-  </a>
+  <a href="https://seiya058904.github.io/ui-design-languages/"><img src="docs/readme-cover.svg" width="100%" alt="UI Design Languages — Eight initials and a rotary dial sample the visual languages of nine design packs." /></a>
 </p>
 
 <h1 align="center">🎨 UI Design Languages</h1>
@@ -48,6 +46,12 @@
   </a>
   <br>
   <sub>REAL BROWSER CAPTURE · EVERY PACK IS A WORKING SITE WITH TOKENS, COMPONENTS, EXAMPLES AND DESIGN.MD</sub>
+</p>
+
+<p align="center">
+  <a href="https://seiya058904.github.io/ui-design-languages/">
+    <img src="docs/media/readme-cover.jpg" width="100%" alt="UI Design Languages — nine design languages as book spines on a grey shelf, each spine set in its own typeface and material: Clay, Lilac, Atelier, Tactile, Sketch, Braun, Obsidian, Zine and Terrarium" />
+  </a>
 </p>
 
 ---

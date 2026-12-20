@@ -17,6 +17,20 @@
   var barCount = $("[data-bar-count]"), barReset = $("[data-bar-reset]"), backTop = $("[data-back-top]");
   var cwSection = $(".cw"), statusEl = $("[data-status]");
   var state = { style: "all", kind: "all", theme: "light", query: "" };
+  // A history entry survives Back even when the browser has discarded the live page.
+  // Keep searches local to this entry; shared URLs still carry just the language.
+  var saved = history.state && history.state.wall;
+  if (saved) {
+    if (search) { search.value = saved.query; syncSearchUi(); }
+    state.query = saved.query.trim().toLowerCase();
+    state.kind = saved.kind;
+    setTheme(saved.theme);
+  }
+  window.addEventListener("pagehide", function () {
+    history.replaceState({ wall: {
+      query: search ? search.value : "", kind: state.kind, theme: state.theme, y: window.scrollY
+    } }, "");
+  });
   var cards = [];
   var lastColW = -1;
   var goneTimer = 0, flyTimer = 0, holdTimer = 0, gridH = 0, applyGen = 0;
@@ -391,11 +405,16 @@
   }
 
   /* ---------- theme ---------- */
+  function setTheme(theme) {
+    state.theme = theme;
+    document.querySelectorAll("[data-wtheme]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-wtheme") === theme));
+    });
+    W.setTheme(theme);
+  }
   document.querySelectorAll("[data-wtheme]").forEach(function (b) {
     b.addEventListener("click", function () {
-      state.theme = b.getAttribute("data-wtheme");
-      document.querySelectorAll("[data-wtheme]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-      W.setTheme(state.theme);
+      setTheme(b.getAttribute("data-wtheme"));
       setTimeout(relayout, 60);
     });
   });
@@ -546,6 +565,16 @@
      in one long task. The packs' scripts load once every card is in. */
   var BATCH = 3, BOX = 10, wallDone = null; // cards per frame (at most), and the ms a frame may spend building them
   var wallReady = new Promise(function (resolve) { wallDone = resolve; });
+  // Native scroll restoration can stop at the initially empty grid. Yield to any new input.
+  if (saved && saved.y) {
+    var cancelRestore = function () { saved = null; };
+    var inputs = ["pointerdown", "wheel", "keydown", "touchstart", "pagehide"];
+    inputs.forEach(function (type) { window.addEventListener(type, cancelRestore, { passive: true }); });
+    wallReady.then(function () {
+      inputs.forEach(function (type) { window.removeEventListener(type, cancelRestore); });
+      if (saved) window.scrollTo({ top: saved.y, behavior: "instant" });
+    });
+  }
   if (window.UISite) UISite.ready = function () { return wallReady; }; // checks wait for the whole wall
   W.ready().then(function () {
     interleave().forEach(function (pk) {

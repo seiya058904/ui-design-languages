@@ -92,6 +92,9 @@ html.has-drawer { overflow: hidden; }
 
 /* Source code panel */
 .cp-source { border: 1px solid var(--line); }
+.cp-retry { display: flex; align-items: center; gap: 12px; margin-top: 12px; color: var(--ink); font-size: 14px; }
+.cp-source .src__copy:disabled { opacity: .45; cursor: default; }
+.cp-source.is-stale .src__code { user-select: none; }
 .cp-source .src__code, .cp-source .src__meta { transition: opacity var(--dur-2) var(--ease-out); }
 .cp-source.is-stale .src__code, .cp-source.is-stale .src__meta { opacity: .5; }
 .cp-source .src__tabs button:active, .cp-source .src__copy:active { scale: .97; }

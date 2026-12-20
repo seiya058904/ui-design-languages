@@ -7,7 +7,13 @@
   var p = q.get("p"), c = q.get("c"), d = q.get("d");
   var root = document.documentElement;
   var ATTRS = ["theme", "accent", "tone", "density", "contrast"];
-  ATTRS.forEach(function (a) { if (q.get(a)) root.setAttribute("data-" + a, q.get(a)); });
+  function applyAttrs() {
+    ATTRS.forEach(function (a) {
+      if (q.get(a)) root.setAttribute("data-" + a, q.get(a));
+      else root.removeAttribute("data-" + a);
+    });
+  }
+  applyAttrs();
   if (!/^[a-z]+$/.test(p || "")) return;
   var base = new URL("../" + p + "/components.html", location.href);
 
@@ -87,7 +93,7 @@
       s.src = new URL(src.getAttribute("src"), base).href;
       // Some packs restore a saved appearance onto <html> when their script loads (Atelier does);
       // the theme / variant this frame was asked for wins.
-      s.onload = function () { ATTRS.forEach(function (a) { if (q.get(a)) root.setAttribute("data-" + a, q.get(a)); }); };
+      s.onload = applyAttrs;
       document.body.appendChild(s);
     }
     if ("ResizeObserver" in window) new ResizeObserver(report).observe(stage);
@@ -103,9 +109,10 @@
     if (!m || m.type !== "demo-attrs" || e.source !== parent) return;
     Object.keys(m.attrs || {}).forEach(function (a) {
       if (ATTRS.indexOf(a) === -1) return;
-      if (m.attrs[a]) root.setAttribute("data-" + a, m.attrs[a]);
-      else root.removeAttribute("data-" + a);
+      if (m.attrs[a]) q.set(a, m.attrs[a]);
+      else q.delete(a);
     });
+    applyAttrs();
     setTimeout(report, 50);
   });
 })();

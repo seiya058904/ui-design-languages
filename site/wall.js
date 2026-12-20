@@ -8,6 +8,7 @@
 
    UIWall.ready()            → Promise: reads packs.json, links what is missing and waits for every pack's
                                stylesheet (never for fonts), then reads every pack's catalog and icon sprite
+   UIWall.ready(pack)        → Promise: wait only for the requested catalog on the component page
    UIWall.demo(pack, c, d)   → { component, demo } data or null
    UIWall.stage(pack, c, d)  → a live element (.wstage) for that demo (with collision-free ids/names)
    UIWall.packs / .byId      → the registry from packs.json (after ready)
@@ -17,7 +18,7 @@
   document.documentElement.setAttribute("data-wall-host", "");
 
   var PACKS = [];
-  var byId = {};
+  var byId = Object.create(null);
   var styled = []; // one promise per pack: its entry stylesheet has applied (or failed, or 5s passed)
   function register(list) {
     list.forEach(function (pk) {
@@ -66,7 +67,7 @@
     });
     return sheet ? applied(sheet) : Promise.resolve();
   }
-  var data = {};
+  var data = Object.create(null);
 
   function dedent(html) {
     var lines = html.replace(/\t/g, "  ").split("\n");
@@ -124,8 +125,12 @@
     ]).then(function (pair) {
       var text = pair[0], cmpText = pair[1];
       // Serialize catalog DOMParser calls across macrotasks so 9 concurrent parses never pile into one long task.
-      var tick = function () { return new Promise(function (r) { setTimeout(r, 0); }); };
-      var items = {}, order = [], doc;
+      // A task per slice lets input and paint run without the delay of deeply nested timers.
+      var tick = function () {
+        if (window.scheduler && scheduler.postTask) return scheduler.postTask(function () {});
+        return new Promise(function (r) { setTimeout(r, 0); });
+      };
+      var items = Object.create(null), order = [], doc;
       var job = parseQueue.then(tick).then(function () {
         doc = new DOMParser().parseFromString(text, "text/html");
         doc.querySelectorAll("[data-component]").forEach(function (sec) {
@@ -170,7 +175,7 @@
         var symbols = {};
         doc.querySelectorAll("symbol[id]").forEach(function (sym) { symbols[sym.id] = sym.outerHTML; });
         data[packId] = { items: items, order: order, symbols: symbols };
-        addSymbols(packId, doc);
+        if (!document.documentElement.hasAttribute("data-wall-nocss")) addSymbols(packId, doc);
         // Serialize the demos nobody has read yet in idle time, so the parsed catalog document can be released.
         var rest = [];
         Object.keys(items).forEach(function (cid) { rest.push.apply(rest, items[cid].demos); });
@@ -200,12 +205,25 @@
     if (t) d.setAttribute("data-theme", t); else d.removeAttribute("data-theme");
   }
 
-  var readyPromise = null;
-  function ready() {
+  var readyPromise = null, registryPromise = null, catalogs = Object.create(null);
+  function registry() {
+    if (!registryPromise) registryPromise = fetch("packs.json").then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    }).then(function (reg) { register(reg.packs || []); });
+    return registryPromise;
+  }
+  function catalog(id) {
+    if (!catalogs[id]) catalogs[id] = load(id);
+    return catalogs[id];
+  }
+  function ready(packId) {
+    if (packId) return registry().then(function () {
+      return byId[packId] ? catalog(packId) : ready();
+    });
     if (readyPromise) return readyPromise;
-    readyPromise = fetch("packs.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (reg) {
-      register(reg.packs || []);
-      return Promise.all([Promise.all(styled)].concat(PACKS.map(function (p) { return load(p.id).catch(function () {}); })));
+    readyPromise = registry().then(function () {
+      return Promise.all([Promise.all(styled)].concat(PACKS.map(function (p) { return catalog(p.id).catch(function () {}); })));
     });
     return readyPromise;
   }

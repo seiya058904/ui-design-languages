@@ -175,9 +175,11 @@ try {
     const out = [];
     window.__uidlBuilt = {};
     for (const p of UIWall.packs) {
-      const pk = UIWall.data[p.id]; if (!pk) continue;
+      const pk = UIWall.data[p.id];
+      if (!pk || !pk.order.length) throw new Error("Missing catalog: " + p.id);
       for (const c of pk.order) for (const d of pk.items[c].demos) {
         const s = await UISource.build(p.id, c, d.id);
+        if (!s.prompt.includes(p.id + "/AGENTS.md")) throw new Error("Missing prompt rules: " + p.id);
         window.__uidlBuilt[p.id + "--" + c + "--" + d.id] = s.file;
         out.push({ p: p.id, c, d: d.id, dark: /data-theme="dark"/.test(s.css) });
       }

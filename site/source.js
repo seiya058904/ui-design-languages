@@ -19,7 +19,13 @@
   var VARIANT_HOOKS = "[data-accent-set], [data-tone-set], [data-appearance]";
 
   function get(url) {
-    return fetch(url).then(function (r) { if (!r.ok) throw new Error(url + " → " + r.status); return r.text(); });
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error(url + " → " + r.status);
+      return r.text();
+    }).then(function (text) {
+      if (!text.trim()) throw new Error("Empty file: " + url);
+      return text;
+    });
   }
 
   /* ---------- A small CSS parser that keeps the source text (comments, indentation) ---------- */
@@ -200,20 +206,22 @@
   }
 
   /* ---------- Per-pack files (fetched and parsed once) ---------- */
-  var packs = {};
+  // Share work in flight, but never pin a failed request (or evict a newer retry).
+  var fileCache = new Map();
+  function remember(cache, key, request) {
+    cache.set(key, request);
+    request.catch(function () { if (cache.get(key) === request) cache.delete(key); });
+    return request;
+  }
   function packFiles(p) {
-    if (packs[p]) return packs[p];
     var entry = p + "/css/" + p + ".css";
-    packs[p] = get(entry).then(function (text) {
+    if (fileCache.has(entry)) return fileCache.get(entry);
+    return remember(fileCache, entry, get(entry).then(function (text) {
       var imports = [], re = /@import\s+url\(\s*["']?([^"')]+)["']?\s*\)/g, m;
       while ((m = re.exec(text))) imports.push(new URL(m[1], new URL(entry, location.href)).href);
-      return Promise.all([
-        Promise.all(imports.map(function (u) { return get(u).then(function (t) { return { url: u, text: t }; }); })),
-        W.byId[p] && W.byId[p].js ? get(p + "/js/" + p + ".js").catch(function () { return ""; }) : "",
-        get(p + "/AGENTS.md").catch(function () { return ""; })
-      ]);
-    }).then(function (r) {
-      var files = r[0].map(function (f) {
+      return Promise.all(imports.map(function (u) { return get(u).then(function (t) { return { url: u, text: t }; }); }));
+    }).then(function (imports) {
+      var files = imports.map(function (f) {
         var rel = f.url.slice(f.url.indexOf("/" + p + "/") + 1);
         return { path: rel, name: rel.split("/").pop(), text: f.text, nodes: /tokens\.css$/.test(rel) ? null : parse(f.text) };
       });
@@ -222,12 +230,12 @@
         tokens: tokens ? tokenBlocks(tokens.text) : [],
         tokensPath: tokens ? tokens.path : p + "/tokens/tokens.css",
         base: files.filter(function (f) { return /\/base\.css$/.test(f.path); })[0],
-        comps: files.filter(function (f) { return f.nodes && !/\/base\.css$/.test(f.path); }),
-        js: r[1],
-        rules: rulesFrom(r[2])
+        comps: files.filter(function (f) { return f.nodes && !/\/base\.css$/.test(f.path); })
       };
-    });
-    return packs[p];
+    }));
+  }
+  function packText(url) {
+    return fileCache.get(url) || remember(fileCache, url, get(url));
   }
   function rulesFrom(md) {
     var parts = md.split(/\n(?=## )/), out = [];
@@ -248,22 +256,28 @@
   function lines(text) { return text.split("\n").length; }
 
   // A built source holds the pack's CSS + JS text; keep the last dozen so a long browse stays light.
-  var built = {}, order = [];
+  var built = new Map();
   function build(p, c, d) {
     var hit = W.demo(p, c, d);
     if (!hit) return Promise.reject(new Error("unknown demo"));
     var key = p + "/" + c + "/" + hit.demo.id;
-    if (built[key]) { order.splice(order.indexOf(key), 1); order.push(key); return built[key]; }
-    order.push(key);
-    if (order.length > 12) delete built[order.shift()];
-    built[key] = packFiles(p).then(function (pk) {
-      var pack = W.byId[p], comp = hit.component, dm = hit.demo;
-      var html = dm.html;
+    var cached = built.get(key);
+    if (cached) { built.delete(key); built.set(key, cached); return cached; }
+    if (built.size >= 12) built.delete(built.keys().next().value);
+    var pack = W.byId[p], comp = hit.component, dm = hit.demo, html = dm.html;
+    var frag = document.createElement("template");
+    frag.innerHTML = '<div class="' + dm.classes.join(" ") + '">' + html + "</div>";
+    var needsJs = pack.js && !!pack.hooks && !!frag.content.firstChild.querySelector(pack.hooks);
+    var variants = !!frag.content.querySelector(VARIANT_HOOKS);
+    var request = Promise.all([
+      packFiles(p),
+      needsJs ? packText(p + "/js/" + p + ".js") : "",
+      packText(p + "/AGENTS.md").catch(function () { return null; })
+    ]).then(function (parts) {
+      var pk = parts[0], js = parts[1], promptRules = parts[2] === null ? null : rulesFrom(parts[2]);
+      // Missing prompt rules must not prevent a working HTML export. Retry on the next build.
+      if (promptRules === null && built.get(key) === request) built.delete(key);
       var used = classesOf(html, dm.classes);
-      var frag = document.createElement("template");
-      frag.innerHTML = '<div class="' + dm.classes.join(" ") + '">' + html + "</div>";
-      var needsJs = !!pk.js && !!pack.hooks && !!frag.content.firstChild.querySelector(pack.hooks);
-      var variants = !!frag.content.querySelector(VARIANT_HOOKS);
 
       /* Component rules, file by file; keyframes and @property they reference come along. */
       var sections = [], picked = "";
@@ -328,11 +342,11 @@
         (c === "compare" ? ".spec { display: flex; flex-direction: column; gap: 16px; }\n.line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }\n.line--start { justify-content: flex-start; flex-wrap: wrap; }\n.demo > article { width: min(100%, 360px); }\n" : "") +
         "</style>\n</head>\n<body>\n" + sprite +
         "<main class=\"" + ["demo"].concat(dm.classes).join(" ") + "\">\n" + indented + "\n</main>\n" +
-        (needsJs ? "<script>\n" + pk.js.replace(/<\/script/gi, "<\\/script") + "\n</script>\n" : "") +
+        (needsJs ? "<script>\n" + js.replace(/<\/script/gi, "<\\/script") + "\n</script>\n" : "") +
         "</body>\n</html>\n";
 
       var site = new URL("./", location.href).href;
-      var prompt = [
+      var prompt = promptRules === null ? "" : [
         "Rebuild this UI component exactly: the " + comp.title + (comp.demos.length > 1 ? " (" + dm.label + ")" : "") + " from the " + pack.name + " design language.",
         "",
         pack.name + ": " + pack.summary + " " + comp.title + ": " + comp.summary,
@@ -346,7 +360,7 @@
         "- Porting to React, Vue, Svelte or a native stack: keep the same classes and attributes and drive aria-selected / aria-current / aria-pressed from state" + (needsJs ? "; the script picks up components rendered later and follows attribute changes." : "."),
         "- Use the fonts linked in the file.",
         "",
-        pk.rules ? pack.name + " rules (from " + p + "/AGENTS.md):\n\n" + pk.rules + "\n" : "",
+        promptRules ? pack.name + " rules (from " + p + "/AGENTS.md):\n\n" + promptRules + "\n" : "",
         "Reference implementation: one complete, working HTML file. Open it in a browser to see the target, then match it.",
         "",
         "```html",
@@ -357,19 +371,18 @@
       ].join("\n");
 
       return {
-        html: html, css: css, js: needsJs ? pk.js : "", file: file, prompt: prompt,
+        html: html, css: css, js: js, file: file, prompt: prompt,
         info: {
           title: title, fileName: p + "-" + comp.id + (comp.demos.length > 1 ? "-" + dm.id : "") + ".html",
           htmlFrom: c === "compare" ? "site/compare/" + p + ".html" : p + "/components.html",
           cssFrom: sections.map(function (s) { return s.title.split(" — from ")[1]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }),
           tokenCount: tokens.count, jsFrom: needsJs ? p + "/js/" + p + ".js" : "",
-          size: { html: kb(html), css: kb(css), js: needsJs ? kb(pk.js) : "", file: kb(file) },
-          lines: { html: lines(html), css: lines(css), js: needsJs ? lines(pk.js) : 0, file: lines(file) }
+          size: { html: kb(html), css: kb(css), js: needsJs ? kb(js) : "", file: kb(file) },
+          lines: { html: lines(html), css: lines(css), js: needsJs ? lines(js) : 0, file: lines(file) }
         }
       };
     });
-    built[key].catch(function () { delete built[key]; });
-    return built[key];
+    return remember(built, key, request);
   }
 
   /* ---------- Highlighting (tiny, regex-based; output is escaped) ---------- */

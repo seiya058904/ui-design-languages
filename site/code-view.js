@@ -14,17 +14,17 @@
   var skip = script.getAttribute("data-skip") || "";
   var toggleIn = script.getAttribute("data-toggle-in") || skip; // where the toggle goes (default: the title)
   var targets = Array.prototype.slice.call(document.querySelectorAll(selector));
-  var sourceDoc = null;
+  var sourceRequest = null;
 
   function loadSource() {
-    if (sourceDoc !== null) return Promise.resolve(sourceDoc);
-    return fetch(location.href, { cache: "force-cache" })
+    if (sourceRequest) return sourceRequest;
+    sourceRequest = fetch(location.href, { cache: "force-cache" })
       .then(function (r) { return r.ok ? r.text() : ""; })
       .catch(function () { return ""; })
       .then(function (text) {
-        sourceDoc = text ? new DOMParser().parseFromString(text, "text/html") : false;
-        return sourceDoc;
+        return text ? new DOMParser().parseFromString(text, "text/html") : false;
       });
+    return sourceRequest;
   }
 
   function clean(node) {
@@ -79,7 +79,7 @@
     ".panel{margin-top:14px;border-radius:10px;background:#15171c;color:#e6e7ea;overflow:hidden;text-align:left;box-shadow:0 8px 24px -10px rgba(0,0,0,0.4)}" +
     ".bar{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #2a2d35;color:#9aa0ab}" +
     ".copy{padding:4px 10px;border:1px solid #3a3e48;border-radius:6px;background:#22252c;color:#e6e7ea;transition:background-color .15s,border-color .15s,color .15s}" +
-    ".copy:hover{background:#2c3039}" +
+    ".copy:hover:not(:disabled){background:#2c3039}.copy:disabled{opacity:.45;cursor:default}.copy:active:not(:disabled){transform:scale(.97)}" +
     ".copy.is-copied{border-color:rgba(168,230,207,0.55);color:#A8E6CF}" +
     "pre{margin:0;padding:14px 16px;max-height:360px;overflow:auto;font:12.5px/1.55 ui-monospace,'SF Mono',Consolas,'Liberation Mono',monospace;white-space:pre;tab-size:2}" +
     ".t-c{color:#7A7A74;font-style:italic}.t-t{color:#E6B673}.t-a{color:#9CC7F5}.t-s{color:#A8E6CF}.t-p{color:#85857F}" +
@@ -142,11 +142,13 @@
       toggle.setAttribute("aria-expanded", String(open));
       panel.hidden = !open;
       if (open && !code.textContent) {
+        copy.disabled = true;
         code.textContent = "Loading…";
         loadSource().then(function (doc) {
           var source = doc && doc.querySelectorAll(selector)[index];
           var node = clean((source || el).cloneNode(true));
           code.innerHTML = hlHtml(dedent(node.innerHTML));
+          copy.disabled = false;
         });
       }
     });

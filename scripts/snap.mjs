@@ -162,7 +162,12 @@ async function connectTab(wsUrl) {
   const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); })
     .then((m) => { if (m.error) throw new Error(`${method}: ${m.error.message}`); return m.result; });
   const nextEvent = (name) => new Promise((r) => { const fn = (m) => { if (m.method === name) { listeners.delete(fn); r(m); } }; listeners.add(fn); });
-  const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })).result.value;
+  const evaluate = async (expression) => {
+    const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+    // A rejected interaction check comes back here, without a Runtime.exceptionThrown event.
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result.value;
+  };
   return { ws, listeners, send, nextEvent, evaluate };
 }
 
@@ -302,13 +307,15 @@ function componentFlow() {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const $ = (s) => document.querySelector(s);
   return (async () => {
-    const waitReady = async () => {
+    const waitFor = async (test, label) => {
       for (let k = 0; k < 40; k++) {
         await sleep(100);
-        const f = $("[data-cp-view] iframe");
-        if (f && f.classList.contains("is-ready") && !/Collecting/.test($("[data-src-code]")?.textContent || "")) break;
+        if (test()) return;
       }
+      throw new Error("component page still waiting for " + label);
     };
+    const waitReady = () => waitFor(() => $("[data-cp-view] iframe.is-ready:only-child") &&
+      !$("[data-src-copy]").disabled && !$("[data-src-error]:not([hidden])"), "live preview and source");
     await waitReady();
     const sib = $("[data-cp-siblings] a:not([aria-current])");
     if (sib) { sib.click(); await waitReady(); }
@@ -322,6 +329,28 @@ function componentFlow() {
     $("[data-cp-replay]")?.click(); await sleep(250);
     $("[data-cp-next]")?.click(); await waitReady();
     if (!$("[data-src-code]")?.textContent.trim()) throw new Error("component source panel stayed empty");
+
+    // Fail just the inspector fetch. The preview loads its own script, so it can look fine
+    // while a broken export silently claims this interactive component is pure CSS.
+    const fetchFile = window.fetch;
+    try {
+      window.fetch = (url, opts) => String(url).endsWith("braun/js/braun.js")
+        ? Promise.resolve(new Response("", { status: 503 })) : fetchFile(url, opts);
+      $('[data-nav-pack="braun"][data-nav-comp="slider"]').click();
+      if (!$("[data-src-copy]").disabled) throw new Error("old code still copyable while switching packs");
+      await waitFor(() => !$("[data-src-error]").hidden, "retry after missing behaviour script");
+      $('[data-src="css"]').click();
+      if (!$("[data-cp-dl]").disabled || $("[data-src-meta]").textContent || $("[data-src-code]").textContent.includes("--"))
+        throw new Error("stale or incomplete export after script failure");
+    } finally { window.fetch = fetchFile; }
+    $("[data-src-retry]").click(); await waitReady();
+    $('[data-src="file"]').click();
+    if (!$("[data-src-code]").textContent.includes("window.BraunUI")) throw new Error("retry did not restore the dial script");
+    // Change the theme before the new frame has a chance to register its message listener.
+    $('[data-demo="fader"]').click();
+    $('[data-cp-wtheme="dark"]').click();
+    await waitReady();
+    await waitFor(() => $(".cp-frame").contentDocument.documentElement.dataset.theme === "dark", "latest preview theme");
     return ($("[data-cp-title]")?.textContent || "").trim();
   })();
 }
@@ -598,9 +627,17 @@ try {
           // Interaction pass: script errors only (see the guard above).
           guard.phase = "interact";
           const flow = FLOWS[page.path] || (page.group === "_site" ? null : packFuzz);
-          const did = flow ? await Promise.race([tab.evaluate(`(${flow.toString()})()`), new Promise((r) => setTimeout(() => r("timed out after 60s"), 60000))]) : "";
-          if (did) logs.push(`\t  pressed ${did}`);
-          if (/timed out/.test(did)) guard.errors.push(`interaction pass ${did}`);
+          if (flow) {
+            let timer;
+            try {
+              const did = await Promise.race([
+                tab.evaluate(`(${flow.toString()})()`),
+                new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("interaction pass timed out after 60s")), 60000); })
+              ]);
+              if (did) logs.push(`\t  pressed ${did}`);
+            } catch (e) { guard.errors.push(e.message); }
+            finally { clearTimeout(timer); }
+          }
           await new Promise((r) => setTimeout(r, 300));
         }
         [...new Set(guard.warnings)].forEach((w) => logs.push(`\t  warn  ${w}`));

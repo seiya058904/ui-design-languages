@@ -311,7 +311,25 @@
     var d = document.documentElement;
     if (theme === "dark") { d.setAttribute("data-wall-theme", "dark"); d.setAttribute("data-theme", "dark"); }
     else { d.removeAttribute("data-wall-theme"); d.removeAttribute("data-theme"); }
+    syncStageLinks();
   }
+
+  // Both the homepage and the wall have ordinary links (including open in a new tab).
+  function syncStageLinks() {
+    var dark = document.documentElement.getAttribute("data-wall-theme") === "dark";
+    var picked = document.querySelector('[data-pack-stage="atelier"][data-accent]');
+    document.querySelectorAll('a[href^="component.html?"]').forEach(function (a) {
+      var q = new URLSearchParams(a.search), pack = byId[q.get("p")];
+      if (dark && (!pack || (pack.dark && pack.tone !== "dark"))) q.set("theme", "dark");
+      else q.delete("theme");
+      if (pack && pack.id === "atelier") {
+        if (picked) q.set("accent", picked.dataset.accent);
+        else q.delete("accent");
+      }
+      a.setAttribute("href", "component.html?" + q);
+    });
+  }
+  document.addEventListener("atelier:appearance", syncStageLinks);
 
   window.UIWall = { packs: PACKS, byId: byId, ready: ready, scripts: scripts, demo: demo, stage: stage, data: data, setTheme: setTheme, inertLinks: inertLinks };
 })();

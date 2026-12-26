@@ -10,7 +10,7 @@
      file    one self-contained HTML file with all of the above inlined — it runs as-is
      prompt  a brief for an AI assistant: what to rebuild, the pack's rules, and the file
 
-   UISource.build(packId, compId, demoId) → Promise<{ html, css, js, file, prompt, info }>
+   UISource.build(packId, compId, demoId[, appearance]) → Promise<{ html, css, js, file, prompt, info }>
    UISource.highlight(code, lang)         → HTML string with token spans (html | css | js) */
 (function () {
   var W = window.UIWall;
@@ -178,11 +178,11 @@
     while ((m = re.exec(text))) out[m[1]] = true;
     return out;
   }
-  function resolveTokens(blocks, seedText, withVariants) {
+  function resolveTokens(blocks, seedText, withVariants, attrs) {
     var need = varsIn(seedText), grew = true;
     var use = blocks.filter(function (b) {
-      var variant = /data-(accent|tone|density|contrast|motion)/.test(b.selector);
-      return !variant || withVariants;
+      var variant = /data-(accent|tone|density|contrast|motion)="([^"]+)"/.exec(b.selector);
+      return !variant || withVariants || attrs[variant[1]] === variant[2];
     });
     while (grew) {
       grew = false;
@@ -257,21 +257,29 @@
 
   // A built source holds the pack's CSS + JS text; keep the last dozen so a long browse stays light.
   var built = new Map();
-  function build(p, c, d) {
+  function build(p, c, d, appearance) {
     var hit = W.demo(p, c, d);
     if (!hit) return Promise.reject(new Error("unknown demo"));
-    var key = p + "/" + c + "/" + hit.demo.id;
+    var pack = W.byId[p], attrs = {}, rootAttrs = "";
+    // Only registry values may enter the HTML. Defaults keep their original, unqualified markup.
+    ["theme", "accent", "tone"].forEach(function (name) {
+      var values = pack.variants[name], value = appearance && appearance[name];
+      if (!values || values.indexOf(value) <= 0 || (name === "theme" && value !== "dark")) return;
+      attrs[name] = value;
+      rootAttrs += ' data-' + name + '="' + value + '"';
+    });
+    var key = p + "/" + c + "/" + hit.demo.id + rootAttrs;
     var cached = built.get(key);
     if (cached) { built.delete(key); built.set(key, cached); return cached; }
     if (built.size >= 12) built.delete(built.keys().next().value);
-    var pack = W.byId[p], comp = hit.component, dm = hit.demo, html = dm.html;
+    var comp = hit.component, dm = hit.demo, html = dm.html;
     var frag = document.createElement("template");
     frag.innerHTML = '<div class="' + dm.classes.join(" ") + '">' + html + "</div>";
     var needsJs = pack.js && !!pack.hooks && !!frag.content.firstChild.querySelector(pack.hooks);
     var variants = !!frag.content.querySelector(VARIANT_HOOKS);
     var request = Promise.all([
       packFiles(p),
-      needsJs ? packText(p + "/js/" + p + ".js") : "",
+      needsJs ? packText(p + "/js/" + p + ".js" + (p === "atelier" ? "?preview=1" : "")) : "",
       packText(p + "/AGENTS.md").catch(function () { return null; })
     ]).then(function (parts) {
       var pk = parts[0], js = parts[1], promptRules = parts[2] === null ? null : rulesFrom(parts[2]);
@@ -306,7 +314,7 @@
       if (frames.length) sections.push({ title: "Animations — from " + p + "/css", text: frames.join("\n\n") });
 
       var compCss = sections.map(function (s) { return banner(s.title) + "\n" + s.text; }).join("\n\n");
-      var tokens = resolveTokens(pk.tokens, compCss + base + html, variants);
+      var tokens = resolveTokens(pk.tokens, compCss + base + html, variants, attrs);
       var css = [
         banner(pack.name + " tokens — only the ones this component uses (from " + pk.tokensPath + ")") + "\n" + tokens.css,
         base ? banner("Base — from " + (pk.base ? pk.base.path : "")) + "\n" + base : "",
@@ -322,12 +330,13 @@
 
       var title = pack.name + " · " + comp.title + (comp.demos.length > 1 ? " — " + dm.label : "");
       var indented = html.split("\n").map(function (l) { return l ? "  " + l : l; }).join("\n");
-      var file = "<!doctype html>\n<html lang=\"en\">\n<head>\n" +
+      var localAppearance = needsJs && p === "atelier" ? " data-atelier-preview" : "";
+      var file = '<!doctype html>\n<html lang="en"' + rootAttrs + localAppearance + '>\n<head>\n' +
         "<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" +
         "<title>" + title + "</title>\n" +
         "<!-- " + title + ", from the " + pack.name + " design language (UI Design Languages). Everything it needs is inlined below:\n" +
         "     tokens, base, component CSS" + (needsJs ? ", the behaviour script" : "") + (symbols.length ? " and icons" : "") + ". Open it in a browser — no build, no dependencies." +
-        (!/data-theme="dark"/.test(tokens.css) ? "" : pack.darkHint && needsJs
+        (attrs.theme || !/data-theme="dark"/.test(tokens.css) ? "" : pack.darkHint && needsJs && !localAppearance
           ? "\n     Dark theme: " + pack.darkHint + "."
           : "\n     Dark theme: add data-theme=\"dark\" (or \"auto\") to <html>.") + " -->\n" +
         "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n" +
@@ -358,7 +367,7 @@
         needsJs ? "- Behaviour (sliding indicators, keyboard arrows, toggles, sliders) comes from " + p + ".js, inlined at the end of the file. Keep it, or reproduce exactly what it does."
           : "- There is no JavaScript: every state is pure CSS.",
         "- Porting to React, Vue, Svelte or a native stack: keep the same classes and attributes and drive aria-selected / aria-current / aria-pressed from state" + (needsJs ? "; the script picks up components rendered later and follows attribute changes." : "."),
-        "- Use the fonts linked in the file.",
+        "- Use the fonts linked in the file." + (rootAttrs ? "\n- Preserve the selected appearance with <html" + rootAttrs + localAppearance + ">." : ""),
         "",
         promptRules ? pack.name + " rules (from " + p + "/AGENTS.md):\n\n" + promptRules + "\n" : "",
         "Reference implementation: one complete, working HTML file. Open it in a browser to see the target, then match it.",
@@ -373,7 +382,7 @@
       return {
         html: html, css: css, js: js, file: file, prompt: prompt,
         info: {
-          title: title, fileName: p + "-" + comp.id + (comp.demos.length > 1 ? "-" + dm.id : "") + ".html",
+          title: title, rootAttrs: (rootAttrs + localAppearance).trim(), fileName: p + "-" + comp.id + (comp.demos.length > 1 ? "-" + dm.id : "") + ".html",
           htmlFrom: c === "compare" ? "site/compare/" + p + ".html" : p + "/components.html",
           cssFrom: sections.map(function (s) { return s.title.split(" — from ")[1]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }),
           tokenCount: tokens.count, jsFrom: needsJs ? p + "/js/" + p + ".js" : "",

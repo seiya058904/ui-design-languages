@@ -1,6 +1,6 @@
 /* Component wall (site chrome). One page: a masonry wall of live demos from every language.
    Filter by language (the wall gathers onto that language's own canvas) or by kind; open a card
-   for its demos and code in a drawer. Rendering comes from site/wall.js (real markup, no images). */
+   for its demos and code on the component page. Rendering comes from site/wall.js (real markup, no images). */
 (function () {
   var W = window.UIWall;
   /* Which demos each language puts on the wall: packs.json → site.wall. */
@@ -20,6 +20,9 @@
   // A history entry survives Back even when the browser has discarded the live page.
   // Keep searches local to this entry; shared URLs still carry just the language.
   var saved = history.state && history.state.wall;
+  // The wall's live Atelier picker changes every Atelier card. Keep that choice in this entry only.
+  var atelierAccent = saved && saved.atelierAccent;
+  document.addEventListener("atelier:appearance", function (e) { atelierAccent = e.detail.accent; });
   if (saved) {
     if (search) { search.value = saved.query; syncSearchUi(); }
     state.query = saved.query.trim().toLowerCase();
@@ -28,7 +31,7 @@
   }
   window.addEventListener("pagehide", function () {
     history.replaceState({ wall: {
-      query: search ? search.value : "", kind: state.kind, theme: state.theme, y: window.scrollY
+      query: search ? search.value : "", kind: state.kind, theme: state.theme, atelierAccent: atelierAccent, y: window.scrollY
     } }, "");
   });
   var cards = [];
@@ -68,7 +71,7 @@
     inner.className = "wcard__in";
     var stage = W.stage(c.pack, c.comp, c.demo);
     inner.appendChild(stage);
-    var href = "component.html?p=" + encodeURIComponent(c.pack) + "&c=" + encodeURIComponent(c.comp) + "&d=" + encodeURIComponent(c.demo);
+    var href = componentUrl(c.pack, c.comp, c.demo);
     var bar = document.createElement("div");
     bar.className = "wcard__bar";
     bar.innerHTML = '<a class="wcard__tag" href="' + href + '" tabindex="-1"><i></i><b></b><span></span></a><a class="wcard__code" href="' + href + '">' + CODE_ICON + "<span>Code</span></a>";
@@ -423,12 +426,19 @@
      #clay                    filters the wall to one language
      #clay/button[/demo]      redirects to dedicated component.html page
      #all/clay/button[/demo]  redirects to dedicated component.html page */
+  function componentUrl(packId, compId, demoId) {
+    var p = W.byId[packId], qs = new URLSearchParams({ p: packId, c: compId });
+    if (demoId) qs.set("d", demoId);
+    if (state.theme === "dark" && p.dark && p.tone !== "dark") qs.set("theme", "dark");
+    if (packId === "atelier" && p.variants.accent.indexOf(atelierAccent) > 0) qs.set("accent", atelierAccent);
+    return "component.html?" + qs;
+  }
   function openComponentPage(packId, compId, demoId) {
     var pick = demoId ? null : W.byId[packId].wall.filter(function (pk) { return pk[0] === compId; })[0];
     var d = demoId || (pick ? pick[1] : "");
     // The wall page is mid view-transition when this runs: end it so the redirect doesn't abort an animation half-way.
     if (window.__uiVT) { try { window.__uiVT.skipTransition(); } catch (e) {} }
-    location.replace("component.html?p=" + encodeURIComponent(packId) + "&c=" + encodeURIComponent(compId) + (d ? "&d=" + encodeURIComponent(d) : ""));
+    location.replace(componentUrl(packId, compId, d));
   }
   function fromHash() {
     var parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
@@ -629,7 +639,13 @@
     fromHash(); // a deep-linked card opens now: its drawer doesn't wait for the rest of the wall
     (function more() {
       if (!pending.length) {
-        W.scripts().then(function () { layout(); glideSoon(false); requestAnimationFrame(function () { grid.classList.add("is-settled"); wallDone(); }); });
+        W.scripts().then(function () {
+          if (window.AtelierUI && W.byId.atelier.variants.accent.indexOf(atelierAccent) > 0) {
+            window.AtelierUI.setAppearance({ accent: atelierAccent });
+          }
+          layout(); glideSoon(false);
+          requestAnimationFrame(function () { grid.classList.add("is-settled"); wallDone(); });
+        });
         if (!ro && document.fonts) document.fonts.ready.then(relayout);
         return;
       }

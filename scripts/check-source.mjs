@@ -3,7 +3,8 @@
 // For every demo in every <pack>/components.html it builds the self-contained file with
 // site/source.js (inside the real components page), then renders both that file and the original
 // demo (site/demo.html, which links the pack's full CSS and JS) in headless Chrome and compares
-// the computed styles of every element and its ::before / ::after — in light and dark.
+// the computed styles of every element and its ::before / ::after — in light and dark,
+// plus the Weekly report in every selectable accent and tone at startup.
 // Any difference means the export missed a rule, a token or the script.
 // Web fonts are blocked during the check: computed styles (font-family included) are the same with or
 // without them, and a slow or stalled font request can't hold the page's scripts back or hang the run.
@@ -180,8 +181,27 @@ try {
       for (const c of pk.order) for (const d of pk.items[c].demos) {
         const s = await UISource.build(p.id, c, d.id);
         if (!s.prompt.includes(p.id + "/AGENTS.md")) throw new Error("Missing prompt rules: " + p.id);
-        window.__uidlBuilt[p.id + "--" + c + "--" + d.id] = s.file;
-        out.push({ p: p.id, c, d: d.id, dark: /data-theme="dark"/.test(s.css) });
+        const name = p.id + "--" + c + "--" + d.id;
+        window.__uidlBuilt[name] = s.file;
+        out.push({ p: p.id, c, d: d.id, name, dark: /data-theme="dark"/.test(s.css) });
+        // Open configured files as delivered. Forcing the theme in prep() would hide a missing
+        // root attribute or a pack script that overwrites the selection during startup.
+        if (c !== "compare") continue;
+        const themes = p.dark && p.tone !== "dark" && !${lightOnly} ? [{}, { theme: "dark" }] : [{}];
+        for (const theme of themes) {
+          const choices = theme.theme ? [theme] : [];
+          for (const key of ["accent", "tone"]) {
+            for (const value of (p.variants[key] || []).slice(1)) choices.push({ ...theme, [key]: value });
+          }
+          for (const attrs of choices) {
+            const output = await UISource.build(p.id, c, d.id, attrs);
+            const suffix = "&" + new URLSearchParams(attrs);
+            const id = name + "--" + Object.values(attrs).join("-");
+            if (!output.prompt.includes(output.file.trim())) throw new Error("Prompt mismatch: " + id);
+            window.__uidlBuilt[id] = output.file;
+            out.push({ p: p.id, c, d: d.id, name: id, suffix, attrs });
+          }
+        }
       }
     }
     return out;
@@ -189,7 +209,7 @@ try {
   const demos = list.filter((x) => (!only.length || only.includes(x.p)) && (!comp || x.c === comp));
   if (!demos.length) throw new Error("no demos found");
   for (const x of demos) {
-    const name = `${x.p}--${x.c}--${x.d}`;
+    const name = x.name;
     built.set(`${name}.html`, await mainTab.evaluate(`window.__uidlBuilt[${JSON.stringify(name)}]`));
   }
 
@@ -211,8 +231,8 @@ try {
       const idx = nextIdx++;
       if (idx >= demos.length) return;
       const x = demos[idx];
-      const key = `${x.p}/${x.c}/${x.d}`, file = `${base}/__source/${x.p}--${x.c}--${x.d}.html`;
-      const ref = `${base}/site/demo.html?p=${x.p}&c=${x.c}&d=${x.d}`;
+      const key = `${x.p}/${x.c}/${x.d}${x.suffix || ""}`, file = `${base}/__source/${x.name}.html`;
+      const ref = `${base}/site/demo.html?p=${x.p}&c=${x.c}&d=${x.d}${x.suffix || ""}`;
       const doDark = !lightOnly && x.dark;
 
       // Navigate once per page and capture light, then dark on the same loaded DOM.
@@ -226,6 +246,10 @@ try {
       }
 
       await tab.open(file, `!!document.querySelector("main.demo")`);
+      if (x.attrs) {
+        const attrs = await tab.evaluate("({ ...document.documentElement.dataset })");
+        for (const [k, v] of Object.entries(x.attrs)) if (attrs[k] !== v) throw new Error(key + " lost " + k);
+      }
       await tab.evaluate(prep(false));
       const bLight = await tab.evaluate(collect("main.demo"));
       let bDark = null;
@@ -245,7 +269,8 @@ try {
     }
   }
   await Promise.all(workerTabs.map(worker));
-  console.log(`\n${checked - failed}/${checked} renders identical across ${demos.length} demos${lightOnly ? " (light only)" : " (light + dark)"}.`);
+  const variants = demos.filter((x) => x.attrs).length;
+  console.log(`\n${checked - failed}/${checked} renders identical across ${demos.length - variants} demos${lightOnly ? " (light only)" : " (light + dark)"} and ${variants} configured exports.`);
 } catch (e) {
   console.error("check-source failed:", e.message);
   failed = failed || 1;

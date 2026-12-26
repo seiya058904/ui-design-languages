@@ -30,8 +30,8 @@
   var allItems = [];
   var filteredItems = [];
   var dirState = { lang: "all", query: "" };
-  var state = { pack: "", comp: "", demo: "", theme: "light", vp: "full", attrs: {} };
-  var src = { data: null, tab: "html", request: null };
+  var state = { pack: "", comp: "", demo: "", vp: "full", attrs: {} };
+  var src = { data: null, tab: "html", request: null, attrs: null };
   var srcError = document.createElement("div");
   srcError.hidden = true;
   srcError.className = "cp-retry";
@@ -151,7 +151,7 @@
       group.forEach(function (it) {
         var a = document.createElement("a");
         a.className = "cp-nav__item";
-        a.href = "?p=" + encodeURIComponent(it.pack) + "&c=" + encodeURIComponent(it.comp);
+        a.href = componentUrl(it.pack, it.comp);
         a.setAttribute("data-nav-pack", it.pack);
         a.setAttribute("data-nav-comp", it.comp);
         a.style.setProperty("--c", it.dot);
@@ -207,7 +207,7 @@
     if (list.length <= 1) return;
     var idx = Math.max(0, at(list));
     function wire(el, titleSel, it) {
-      el.href = "?p=" + encodeURIComponent(it.pack) + "&c=" + encodeURIComponent(it.comp);
+      el.href = componentUrl(it.pack, it.comp);
       $(titleSel).textContent = it.packName + " · " + it.title;
       el.onclick = function (e) {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -240,7 +240,7 @@
     srcCode.innerHTML = S.highlight(d[t] || "", t);
     srcPre.scrollTop = 0; srcPre.scrollLeft = 0;
     srcMeta.textContent = t === "html" ? "The demo markup from " + i.htmlFrom + " · " + i.lines.html + " lines"
-      : t === "css" ? i.tokenCount + " tokens, the base layer and the rules from " + i.cssFrom.join(", ") + " · " + i.lines.css + " lines · " + i.size.css
+      : t === "css" ? (i.rootAttrs ? "Use <html " + i.rootAttrs + "> · " : "") + i.tokenCount + " tokens, the base layer and the rules from " + i.cssFrom.join(", ") + " · " + i.lines.css + " lines · " + i.size.css
       : t === "js" ? i.jsFrom + ", the behaviour this markup relies on · " + i.lines.js + " lines · " + i.size.js
       : "Runs on its own: tokens, base, component CSS" + (d.js ? ", script" : "") + " and icons, all inlined · " + i.size.file;
   }
@@ -270,9 +270,10 @@
   }
   setSourceActions(null);
   function loadSource() {
-    var request = S.build(state.pack, state.comp, state.demo);
-    if (src.request === request) return;
+    var request = S.build(state.pack, state.comp, state.demo, state.attrs);
+    if (src.request === request && src.attrs === state.attrs) return;
     src.request = request;
+    src.attrs = state.attrs;
     srcError.hidden = true;
     setSourceActions(null);
     srcBox.setAttribute("aria-busy", "true");
@@ -285,9 +286,14 @@
       if (src.request !== request) return;
       srcBox.removeAttribute("aria-busy");
       srcBox.classList.remove("is-stale");
+      // An older cached source.js ignores the fourth argument. Never offer its default file as a custom preview.
+      var outdated = d && d.info.rootAttrs == null && Object.keys(state.attrs).length;
+      if (outdated) d = null;
       if (!d || !d.prompt) {
         srcError.hidden = false;
-        $("span", srcError).textContent = d ? "AI prompt unavailable." : "Couldn’t load the source.";
+        $("span", srcError).textContent = outdated ? "Reload to export this appearance." : d ? "AI prompt unavailable." : "Couldn’t load the source.";
+        $("[data-src-retry]").textContent = outdated ? "Reload" : "Retry";
+        $("[data-src-retry]").onclick = outdated ? function () { location.reload(); } : loadSource;
       }
       src.data = d;
       if (src.tab === "js" && d && !d.js) src.tab = "html";
@@ -296,7 +302,6 @@
     }
     return request.then(finish, function () { finish(null); });
   }
-  $("[data-src-retry]").addEventListener("click", loadSource);
 
   /* ---------- Preview stage ---------- */
   function syncStageTools(p) {
@@ -306,8 +311,9 @@
       lightBtn.title = p.tone === "dark" ? p.name + " is dark-only" : "";
       darkBtn.disabled = !p.dark;
       darkBtn.title = !p.dark ? p.name + " is light-only" : "";
-      lightBtn.setAttribute("aria-pressed", String(state.theme !== "dark"));
-      darkBtn.setAttribute("aria-pressed", String(state.theme === "dark"));
+      var dark = p.tone === "dark" || state.attrs.theme === "dark";
+      lightBtn.setAttribute("aria-pressed", String(!dark));
+      darkBtn.setAttribute("aria-pressed", String(dark));
     }
     $$("[data-cp-vp] button").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-vp") === state.vp));
@@ -334,30 +340,75 @@
       b.className = "cp-variant";
       b.style.background = SWATCH_COLORS[val] || p.dot;
       b.setAttribute("aria-label", attr + ": " + val);
+      b.dataset.variant = val;
       b.title = val.charAt(0).toUpperCase() + val.slice(1);
       var cur = state.attrs[attr] || defVal;
       b.setAttribute("aria-pressed", String(cur === val));
-      b.addEventListener("click", function () {
-        state.attrs[attr] = val === defVal ? "" : val;
-        $$("button", box).forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-        syncPreview();
-      });
+      b.addEventListener("click", function () { changeAppearance(attr, val); });
       box.appendChild(b);
     });
   }
 
+  // The URL owns the preview settings for each history entry. Only the theme travels across packs.
+  function appearanceFor(p, requested) {
+    var attrs = {};
+    if (requested.theme === "dark" && p.dark && p.tone !== "dark") attrs.theme = "dark";
+    ["accent", "tone"].forEach(function (key) {
+      if (p.variants[key] && p.variants[key].indexOf(requested[key]) > 0) attrs[key] = requested[key];
+    });
+    return attrs;
+  }
+  function nextAppearance(packId) {
+    return packId === state.pack ? state.attrs : appearanceFor(W.byId[packId], { theme: state.attrs.theme });
+  }
+  function query(packId, compId, demoId, attrs) {
+    var qs = new URLSearchParams({ p: packId, c: compId });
+    if (demoId) qs.set("d", demoId);
+    ["theme", "accent", "tone"].forEach(function (k) { if (attrs[k]) qs.set(k, attrs[k]); });
+    return qs;
+  }
+  function componentUrl(packId, compId, demoId) {
+    var qs = query(packId, compId, demoId, nextAppearance(packId));
+    if (state.vp !== "full") qs.set("vp", state.vp);
+    return "?" + qs;
+  }
+  function updateAddress(mode) {
+    var url = componentUrl(state.pack, state.comp, state.demo);
+    if (mode === "none" || location.search === url) return;
+    var entry = { p: state.pack, c: state.comp, d: state.demo };
+    if (mode === "push") history.pushState(entry, "", url);
+    else history.replaceState(entry, "", url);
+  }
+  function syncLinks() {
+    // Keep open-in-new-tab consistent with plain clicks without rebuilding the focused directory.
+    $$(".cp-nav__item", navEl).forEach(function (a) {
+      a.href = componentUrl(a.dataset.navPack, a.dataset.navComp);
+    });
+    $$(".cp-sib").forEach(function (a) { a.href = componentUrl(a.dataset.pack, state.comp); });
+    updatePager();
+  }
   function previewUrl() {
-    var qs = new URLSearchParams({ p: state.pack, c: state.comp, d: state.demo });
-    if (state.theme === "dark" && W.byId[state.pack].dark) qs.set("theme", "dark");
-    Object.keys(state.attrs).forEach(function (k) { if (state.attrs[k]) qs.set(k, state.attrs[k]); });
-    return "site/demo.html?" + qs.toString();
+    return "site/demo.html?" + query(state.pack, state.comp, state.demo, state.attrs);
+  }
+  function changeAppearance(key, value) {
+    var p = W.byId[state.pack], values = p.variants[key];
+    if (!values || values.indexOf(value) < 0 || (state.attrs[key] || values[0]) === value) return;
+    var attrs = Object.assign({}, state.attrs);
+    attrs[key] = value;
+    state.attrs = appearanceFor(p, attrs);
+    if (key === "theme") syncStageTools(p);
+    else $$(".cp-variant").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.variant === value)); });
+    updateAddress("replace");
+    syncLinks();
+    syncPreview();
+    loadSource();
   }
   function syncPreview() {
     if (!state.pack || !frame) return;
     $("[data-cp-isolated]").href = previewUrl();
     // Changes before demo.js registers its listener are delivered on the first size report.
     if (!frame.listening) { frame.pending = true; return; }
-    frame.contentWindow.postMessage({ type: "demo-attrs", attrs: Object.assign({ theme: state.theme === "dark" ? "dark" : "" }, state.attrs) }, "*");
+    frame.contentWindow.postMessage({ type: "demo-attrs", attrs: Object.assign({ theme: "", accent: "", tone: "" }, state.attrs) }, "*");
   }
 
   /* One iframe per mount. A new one is laid over the old and revealed on its first size report (so it is never
@@ -398,9 +449,7 @@
     frame = m.frame; frame.title = title;
     $("[data-cp-isolated]").href = srcUrl;
 
-    var url = "?p=" + encodeURIComponent(packId) + "&c=" + encodeURIComponent(comp.id) + "&d=" + encodeURIComponent(dm.id);
-    if (historyMode === "push" && location.search !== url) history.pushState({ p: packId, c: comp.id, d: dm.id }, "", url);
-    else if (historyMode === "replace") history.replaceState({ p: packId, c: comp.id, d: dm.id }, "", url);
+    updateAddress(historyMode);
 
     return Promise.all([m.done, loadSource()]);
   }
@@ -414,7 +463,8 @@
     peers.forEach(function (p) {
       var a = document.createElement("a");
       a.className = "cp-sib";
-      a.href = "?p=" + encodeURIComponent(p.id) + "&c=" + encodeURIComponent(compId);
+      a.dataset.pack = p.id;
+      a.href = componentUrl(p.id, compId);
       if (p.id === state.pack) a.setAttribute("aria-current", "page");
       a.innerHTML = '<i style="background:' + p.dot + '"></i><span></span>';
       a.querySelector("span").textContent = p.name;
@@ -430,7 +480,7 @@
     });
   }
 
-  function selectComponent(packId, compId, demoId, historyMode) {
+  function selectComponent(packId, compId, demoId, historyMode, restore) {
     // An unknown pack / component / demo falls back step by step instead of dumping you on the default.
     var hit = W.demo(packId, compId, demoId), fell = false;
     if (!hit) {
@@ -441,13 +491,11 @@
       if (!hit) { packId = W.packs[0].id; hit = W.demo(packId, "button", null); }
     }
     compId = hit.component.id;
-    var p = W.byId[packId], comp = hit.component, packChanged = state.pack !== packId;
+    var p = W.byId[packId], comp = hit.component;
+    state.attrs = restore ? appearanceFor(p, restore) : nextAppearance(packId);
+    if (restore) state.vp = restore.vp;
     state.pack = packId;
     state.comp = comp.id;
-    if (packChanged) {
-      state.attrs = {};
-      state.theme = p.tone === "dark" ? "dark" : "light";
-    }
     document.title = p.name + " · " + comp.title + " · UI Design Languages";
     $("[data-cp-pack-link]").textContent = p.name;
     $("[data-cp-pack-link]").href = "components.html#" + p.id;
@@ -475,7 +523,7 @@
     syncStageTools(p);
     if (allItems.length) renderSiblings(comp.id);
     syncNavCurrent();
-    updatePager();
+    syncLinks();
     var statusEl = $("[data-cp-status]");
     if (statusEl) statusEl.textContent = fell ? "Showing " + p.name + " · " + comp.title : p.name + " " + comp.title;
 
@@ -486,16 +534,14 @@
   $$("[data-cp-wtheme]").forEach(function (b) {
     b.addEventListener("click", function () {
       if (b.disabled || !state.pack) return;
-      state.theme = b.getAttribute("data-cp-wtheme");
-      var p = W.byId[state.pack];
-      syncStageTools(p);
-      syncPreview();
+      changeAppearance("theme", b.dataset.cpWtheme);
     });
   });
   $$("[data-cp-vp] button").forEach(function (b) {
     b.addEventListener("click", function () {
       state.vp = b.getAttribute("data-vp");
       syncStageTools(W.byId[state.pack]);
+      if (state.pack) { updateAddress("replace"); syncLinks(); }
     });
   });
   if ($("[data-cp-replay]")) {
@@ -520,7 +566,9 @@
   });
 
   window.addEventListener("message", function (e) {
-    if (!frame || e.source !== frame.contentWindow || !e.data || e.data.type !== "demo-size") return;
+    if (!frame || e.source !== frame.contentWindow || !e.data) return;
+    if (e.data.type === "demo-accent" && state.pack) return changeAppearance("accent", e.data.accent);
+    if (e.data.type !== "demo-size") return;
     frame.listening = true;
     if (frame.pending) { frame.pending = false; syncPreview(); }
     // The wrapper's min-height holds the floor; its height transition glides between demos.
@@ -586,20 +634,23 @@
   /* ---------- Boot & History ---------- */
   function parseQuery() {
     var q = new URLSearchParams(location.search);
-    return { p: q.get("p") || "clay", c: q.get("c") || "button", d: q.get("d") || "" };
+    var vp = q.get("vp");
+    return { p: q.get("p") || "clay", c: q.get("c") || "button", d: q.get("d") || "",
+      theme: q.get("theme") === "dark" ? "dark" : "", accent: q.get("accent"), tone: q.get("tone"),
+      vp: vp === "mobile" || vp === "tablet" ? vp : "full" };
   }
   // Start the preview iframe straight from the URL; the directory data only reconciles it afterwards.
   (function () {
     var q = parseQuery(), id = /^[a-z0-9_-]+$/i;
     if (/^[a-z]+$/.test(q.p) && id.test(q.c) && id.test(q.d)) {
-      var u = "site/demo.html?" + new URLSearchParams({ p: q.p, c: q.c, d: q.d }).toString();
+      var u = "site/demo.html?" + query(q.p, q.c, q.d, q);
       early = mountFrame(u, "Component preview");
     }
   })();
   // Let the requested pack render and export independently of unrelated catalog downloads.
   var init = parseQuery();
   var selection = W.ready(init.p).then(function () {
-    return selectComponent(init.p, init.c, init.d, "replace");
+    return selectComponent(init.p, init.c, init.d, "replace", init);
   });
   var directory = W.ready().then(function () {
     buildIndex();
@@ -622,6 +673,6 @@
 
   window.addEventListener("popstate", function () {
     var q = parseQuery();
-    selectComponent(q.p, q.c, q.d, "none");
+    selectComponent(q.p, q.c, q.d, "none", q);
   });
 })();

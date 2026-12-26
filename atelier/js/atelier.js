@@ -166,11 +166,14 @@
 
   /* ---------- Appearance ---------- */
   var KEY = P + "-appearance";
+  // A portable preview gets its initial appearance from its own <html>, independent of other tabs.
+  var preview = document.documentElement.hasAttribute("data-atelier-preview");
   var DEFAULTS = { theme: "light", accent: "cobalt", density: "balanced", radius: 16, motion: "full", contrast: "normal" };
   var DENSITY = ["cozy", "balanced", "compact"];
   function read() {
     var s = {};
-    try { s = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (err) { s = {}; }
+    if (preview) s = document.documentElement.dataset;
+    else try { s = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (err) { s = {}; }
     var out = {};
     for (var k in DEFAULTS) out[k] = s[k] != null ? s[k] : DEFAULTS[k];
     return out;
@@ -223,7 +226,7 @@
     for (var k in patch) if (k in DEFAULTS && k !== "radius" && String(patch[k]) !== String(state[k])) discrete = true;
     function run() {
       for (var key in patch) if (key in DEFAULTS) state[key] = patch[key];
-      if (!isWallHost()) {
+      if (!preview && !isWallHost()) {
         try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (err) { /* not remembered */ }
       }
       apply();
@@ -242,7 +245,15 @@
   }
   var transition = null;
   function noop() {}
-  window.addEventListener("storage", function (e) {
+  if (preview) {
+    // The surrounding preview controls can change these attributes without calling setAppearance.
+    new MutationObserver(function () {
+      var current = document.documentElement.dataset;
+      state.theme = current.theme || DEFAULTS.theme;
+      state.accent = current.accent || DEFAULTS.accent;
+      syncControls();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-accent"] });
+  } else window.addEventListener("storage", function (e) {
     if (e.key !== KEY || isWallHost()) return;
     state = read();
     apply();

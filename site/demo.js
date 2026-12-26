@@ -15,6 +15,14 @@
   }
   applyAttrs();
   if (!/^[a-z]+$/.test(p || "")) return;
+  if (p === "atelier") {
+    root.setAttribute("data-atelier-preview", "");
+    document.addEventListener("atelier:appearance", function (e) {
+      var accent = e.detail.accent;
+      q.set("accent", accent);
+      if (parent !== window) parent.postMessage({ type: "demo-accent", accent: accent }, location.origin);
+    });
+  }
   var base = new URL("../" + p + "/components.html", location.href);
 
   var reportRaf = 0;
@@ -91,6 +99,8 @@
     if (src) {
       var s = document.createElement("script");
       s.src = new URL(src.getAttribute("src"), base).href;
+      // Match source.js: older cached Atelier scripts ignore data-atelier-preview and write preferences.
+      if (p === "atelier") s.src += "?preview=1";
       // Some packs restore a saved appearance onto <html> when their script loads (Atelier does);
       // the theme / variant this frame was asked for wins.
       s.onload = applyAttrs;

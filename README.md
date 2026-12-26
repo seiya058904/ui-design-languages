@@ -199,7 +199,7 @@ Each top-level folder is completely self-contained. Copy one folder into your pr
       </a>
       <h3>🧩 The Component Wall</h3>
       <p><sub>105 LIVE COMPONENTS · SEARCH · SINGLE-FILE EXPORT · AI PROMPT GENERATOR</sub></p>
-      <p>Browse every component across all nine languages on one wall, search it, filter to gather a single system onto its native canvas, and open any card for its exact minimal HTML, CSS, JS, runnable file, and AI prompt.</p>
+      <p>Search all nine languages and open a component to try it, inspect its HTML, CSS and JS, or download a runnable file. Copy link keeps your demo, theme, accent or tone, and preview width. The standalone HTML and AI prompt keep the selected appearance while the layout adapts to the screen.</p>
       <p>
         <a href="https://seiya058904.github.io/ui-design-languages/components.html"><strong>Open Component Wall →</strong></a>
       </p>
@@ -287,7 +287,8 @@ node scripts/check.mjs [pack]           # full pre-commit gate: tokens, links & 
 
 ```text
 index.html                 Library homepage: the shelf, previews and comparison (grey and dark themes)
-components.html            Component Wall: all 9 languages, 105 live components, search + source drawer
+components.html            Component Wall with 105 live components and filters for all 9 languages
+component.html             Live preview, shareable settings, source, single-file download and AI prompt
 packs.json                 Machine-readable registry of packs, tokens, fonts, variants & wall picks
 site/                      Website chrome only (wall.js, source.js, smooth-scroll.js — never part of a pack)
 <pack>/

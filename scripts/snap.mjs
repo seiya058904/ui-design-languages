@@ -270,6 +270,9 @@ function homeFlow() {
     picks[0]?.click();
     // Same markup: dark, then light again; then the site theme, there and back.
     for (const t of document.querySelectorAll("[data-theme-pick]")) { t.click(); await sleep(200); }
+    for (const link of document.querySelectorAll('.same__open[href*="p=lilac"], .tray__code[href*="p=lilac"]')) {
+      if (new URL(link.href).searchParams.get("theme") !== "dark") throw new Error("homepage link lost dark theme");
+    }
     document.querySelector('[data-theme-pick="light"]')?.click();
     for (let i = 0; i < 2; i++) { document.querySelector("[data-site-theme-toggle]")?.click(); await sleep(400); }
     const copy = document.querySelector("[data-copy]");
@@ -296,7 +299,22 @@ function wallFlow() {
     if (stuck) throw new Error(stuck + " wall card(s) stuck hidden after rapid filter switch");
     for (let i = 0; i < 2; i++) { $("[data-site-theme-toggle]")?.click(); await sleep(350); }
     $('[data-wtheme="dark"]')?.click(); await sleep(200);
+    for (const card of cards) {
+      const pack = UIWall.byId[card.dataset.pack];
+      const dark = pack.dark && pack.tone !== "dark";
+      for (const a of card.querySelectorAll(".wcard__bar a")) {
+        if ((new URL(a.href).searchParams.get("theme") === "dark") !== dark) throw new Error("wall theme mismatch: " + a.href);
+      }
+    }
+    const atelierLinks = [...document.querySelectorAll('.wcard[data-pack="atelier"] .wcard__bar a')];
+    $('[data-appearance="accent"][data-value="green"]').click();
+    if (!atelierLinks.length || atelierLinks.some((a) => new URL(a.href).searchParams.get("accent") !== "green"))
+      throw new Error("wall links did not follow the accent picker");
     $('[data-wtheme="light"]')?.click(); await sleep(200);
+    if ($('.wcard__bar a[href*="theme="]')) throw new Error("wall link kept a stale theme");
+    if (atelierLinks.some((a) => !a.search.includes("accent=green"))) throw new Error("theme switch lost the picked accent");
+    $('[data-appearance="accent"][data-value="cobalt"]').click();
+    if (atelierLinks.some((a) => a.search.includes("accent="))) throw new Error("wall link kept a stale accent");
     const search = $("[data-search]");
     for (const q of ["slider", "compare", "zzzz"]) { search.value = q; search.dispatchEvent(new Event("input", { bubbles: true })); await sleep(250); }
     $("[data-reset]")?.click(); await sleep(350);
@@ -351,6 +369,34 @@ function componentFlow() {
     $('[data-cp-wtheme="dark"]').click();
     await waitReady();
     await waitFor(() => $(".cp-frame").contentDocument.documentElement.dataset.theme === "dark", "latest preview theme");
+    const saved = localStorage.getItem("atelier-appearance");
+    $('[data-nav-pack="atelier"][data-nav-comp="appearance"]').click();
+    await waitReady();
+    const doc = $(".cp-frame").contentDocument;
+    $('[data-vp="mobile"]').click();
+    $('.cp-variant[title="Green"]').click();
+    await waitFor(() => doc.querySelector('[data-value="green"][aria-pressed="true"]'), "picker to follow toolbar");
+    doc.querySelector('[data-value="orange"]').click();
+    await waitFor(() => $('.cp-variant[title="Orange"][aria-pressed="true"]'), "toolbar to follow picker");
+    await waitReady();
+    const savedLink = location.href, q = new URL(savedLink).searchParams;
+    if (q.get("theme") !== "dark" || q.get("accent") !== "orange" || q.get("vp") !== "mobile" ||
+        doc.documentElement.dataset.theme !== "dark" || localStorage.getItem("atelier-appearance") !== saved)
+      throw new Error("picker lost the shared appearance or changed saved settings");
+    const file = $("[data-src-code]").textContent;
+    if (!file.includes('data-theme="dark" data-accent="orange"') || !file.includes("data-atelier-preview"))
+      throw new Error("single file does not match the preview");
+    $('[data-nav-pack="atelier"][data-nav-comp="button"]').click();
+    $('[data-cp-wtheme="light"]').click();
+    $('.cp-variant[title="Cobalt"]').click();
+    $('[data-vp="full"]').click();
+    await waitReady();
+    if (/&(theme|accent|vp)=/.test(location.search)) throw new Error("defaults left in shared URL");
+    history.back();
+    await waitFor(() => location.href === savedLink, "preview history");
+    await waitReady();
+    if ($("[data-src-code]").textContent !== file || !$(".cp-frame-wrap.is-mobile") ||
+        $(".cp-frame").contentDocument.documentElement.dataset.accent !== "orange") throw new Error("Back lost preview or export");
     return ($("[data-cp-title]")?.textContent || "").trim();
   })();
 }
@@ -456,6 +502,8 @@ const GUARD_JS = `(() => {
     const r = el.getBoundingClientRect();
     if ((r.right > vw + 1 || r.left < -1) && !inScroller(el)) { const k = desc(el); if (!seen.has(k) && seen.size < 6) { seen.add(k); out.push("[edge-clip] " + k + " spans " + Math.round(r.left) + ".." + Math.round(r.right) + "px of a " + vw + "px viewport"); } }
   }
+  const actions = document.querySelector(".cp-actions");
+  if (actions && actions.scrollWidth > actions.clientWidth + 1) out.push("[actions] export actions require horizontal scrolling");
   // component preview stage must fit its wrapped content without clipping or horizontal overflow
   const cpFrame = document.querySelector(".cp-frame.is-ready");
   if (cpFrame && cpFrame.contentDocument) {

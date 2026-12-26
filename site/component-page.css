@@ -132,15 +132,15 @@ html.has-drawer { overflow: hidden; }
   .cp-side__close { display: grid; }
   .cp-vp { display: none; }
   .cp-stage__tools { margin-left: 0; }
-  .cp-main { gap: 12px; }
+  .cp-main { position: relative; gap: 12px; }
   .cp-head { min-height: 0; }
   .cp-head h1 { font-size: clamp(30px, 8vw, 40px); }
   .cp-sub { margin-top: 8px; font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .cp-crumb { display: none; }
-  .cp-actions { flex-wrap: nowrap; margin-top: 12px; overflow-x: auto; scrollbar-width: none; padding: 3px 2px; margin-inline: -2px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
-  .cp-actions::-webkit-scrollbar, .cp-siblings__list::-webkit-scrollbar { display: none; }
-  .cp-actions > * { flex: none; }
-  .cp-catalog-link { margin-left: 0; white-space: nowrap; padding-right: 24px; }
+  .cp-actions { margin-top: 12px; }
+  .cp-actions .pill { height: 36px; }
+  .cp-catalog-link { position: absolute; top: 0; right: 0; line-height: 24px; }
+  .cp-siblings__list::-webkit-scrollbar { display: none; }
   .cp-siblings { flex-wrap: nowrap; padding: 8px 12px; }
   .cp-siblings__list { flex-wrap: nowrap; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 3px 2px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
   .cp-stage { margin-top: 0; }
@@ -148,8 +148,16 @@ html.has-drawer { overflow: hidden; }
   .cp-frame-wrap { min-height: 200px; }
 }
 @media (max-width: 640px) {
+  .cp-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cp-actions .pill { padding: 0 6px; gap: 6px; }
+  .cp-siblings__label { display: none; }
+  /* A shared desktop width preset should never squeeze a narrower phone. */
+  .cp-stage__view.is-tablet, .cp-stage__view.is-mobile { padding: 0; }
   .cp-pager { grid-template-columns: minmax(0, 1fr); }
   .cp-pager__link--next { text-align: left; }
+}
+@media (max-width: 360px) {
+  .cp-actions .pill { font-size: 13px; gap: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cp-frame-wrap, .cp-frame, .cp-stage__view, .cp-scrim, .cp-side, .cp-source .src__code, .cp-source .src__meta { transition-duration: 0s !important; transition-delay: 0s !important; }

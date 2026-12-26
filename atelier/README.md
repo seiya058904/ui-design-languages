@@ -29,6 +29,8 @@ A tactile, precise product-UI language: frosted panels on a cool canvas, one acc
 
 Appearance controls are plain markup — `data-appearance="theme|accent|density|radius|motion|contrast"` on buttons, range inputs or checkboxes (see `index.html`). Settings persist in `localStorage` and sync live to other open pages and iframes. Or set them in code: `AtelierUI.setAppearance({ theme: "dark", accent: "green" })`.
 
+For an isolated demo, omit the saved-appearance script and use `<html data-atelier-preview data-theme="dark" data-accent="green">`. The picker follows the page’s theme and accent without reading or changing saved preferences.
+
 ## Components
 
 | Block | Classes |
